@@ -1,12 +1,4 @@
-const FORUM_KEY = "gamedir.forum.v2";
 const AUTHOR_KEY = "gamedir.author";
-
-const CATEGORIES = [
-  { id: "all", name: "Все темы" },
-  { id: "general", name: "Общая беседа" },
-  { id: "games", name: "Обсуждения игр" },
-  { id: "guides", name: "Гайды и советы" }
-];
 
 const dateFmt = new Intl.DateTimeFormat("ru", {
   day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"
@@ -55,23 +47,6 @@ function writeJSON(key, value) {
   } catch {
     /* хранилище недоступно */
   }
-}
-
-function getTopics() {
-  const stored = readJSON(FORUM_KEY);
-  return Array.isArray(stored) ? stored : [];
-}
-
-function saveTopics(topics) {
-  writeJSON(FORUM_KEY, topics);
-}
-
-function categoryName(id) {
-  return CATEGORIES.find((item) => item.id === id)?.name || "Без категории";
-}
-
-function lastActivity(topic) {
-  return topic.replies.at(-1)?.createdAt || topic.createdAt;
 }
 
 function fillAuthor(input) {

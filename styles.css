@@ -577,7 +577,7 @@ h1 {
 }
 
 .cta:hover {
-  background: #ff947f;
+  background: #8dbfff;
   color: var(--accent-ink);
 }
 
@@ -682,7 +682,7 @@ h2 {
 }
 
 .primary:hover {
-  background: #ff947f;
+  background: #8dbfff;
 }
 
 .search input,
