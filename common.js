@@ -1,0 +1,193 @@
+const FORUM_KEY = "gamedir.forum.v2";
+const AUTHOR_KEY = "gamedir.author";
+
+const CATEGORIES = [
+  { id: "all", name: "Все темы" },
+  { id: "general", name: "Общая беседа" },
+  { id: "games", name: "Обсуждения игр" },
+  { id: "guides", name: "Гайды и советы" }
+];
+
+const dateFmt = new Intl.DateTimeFormat("ru", {
+  day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"
+});
+const timeFmt = new Intl.DateTimeFormat("ru", { hour: "2-digit", minute: "2-digit" });
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[ch]);
+}
+
+function decode(value) {
+  const node = document.createElement("textarea");
+  node.innerHTML = String(value ?? "");
+  return node.value;
+}
+
+function clean(value) {
+  return esc(decode(value));
+}
+
+function pluralForm(n, one, few, many) {
+  if (n % 10 === 1 && n % 100 !== 11) return one;
+  if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) return few;
+  return many;
+}
+
+function formatDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : dateFmt.format(date);
+}
+
+function readJSON(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeJSON(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* хранилище недоступно */
+  }
+}
+
+function getTopics() {
+  const stored = readJSON(FORUM_KEY);
+  return Array.isArray(stored) ? stored : [];
+}
+
+function saveTopics(topics) {
+  writeJSON(FORUM_KEY, topics);
+}
+
+function categoryName(id) {
+  return CATEGORIES.find((item) => item.id === id)?.name || "Без категории";
+}
+
+function lastActivity(topic) {
+  return topic.replies.at(-1)?.createdAt || topic.createdAt;
+}
+
+function fillAuthor(input) {
+  const saved = readJSON(AUTHOR_KEY);
+  if (typeof saved === "string" && saved) input.value = saved;
+}
+
+function rememberAuthor(value) {
+  if (value) writeJSON(AUTHOR_KEY, value);
+}
+
+const REGION_LABELS = {
+  ru: "Россия", en: "США и Великобритания", de: "Германия",
+  fr: "Франция", it: "Италия", es: "Испания (англоязычные ленты)",
+  pl: "Польша (англоязычные ленты)", pt: "Бразилия (англоязычные ленты)",
+  tr: "Турция (англоязычные ленты)", jp: "Япония (англоязычные ленты)",
+  kr: "Корея (англоязычные ленты)", in: "Индия (англоязычные ленты)",
+  xx: "Другие страны"
+};
+
+const COUNTRY_REGION = {
+  RU: "ru", BY: "ru", KZ: "ru", UA: "ru", AM: "ru", KG: "ru",
+  DE: "de", AT: "de", CH: "de", LI: "de",
+  FR: "fr", BE: "fr", LU: "fr",
+  IT: "it", SM: "it",
+  ES: "es", MX: "es", AR: "es", CL: "es", CO: "es",
+  PL: "pl", BR: "pt", PT: "pt", TR: "tr", JP: "jp", KR: "kr", IN: "in",
+  US: "en", GB: "en", CA: "en", AU: "en", NZ: "en", IE: "en"
+};
+
+async function detectRegion() {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const data = await (await fetch("https://ipwho.is/", { signal: controller.signal, cache: "no-store" })).json();
+    clearTimeout(timer);
+    if (data.country_code) return COUNTRY_REGION[data.country_code] || "en";
+  } catch {
+    /* определяем по языку браузера */
+  }
+  const lang = (navigator.language || "en").slice(0, 2).toLowerCase();
+  if (["ru", "uk", "be"].includes(lang)) return "ru";
+  if (lang === "de") return "de";
+  if (lang === "fr") return "fr";
+  if (lang === "it") return "it";
+  if (["es", "ca"].includes(lang)) return "es";
+  if (lang === "pl") return "pl";
+  if (["pt", "br"].includes(lang)) return "pt";
+  if (lang === "tr") return "tr";
+  if (lang === "ja") return "jp";
+  if (lang === "ko") return "kr";
+  if (lang === "hi") return "in";
+  return "en";
+}
+
+const ALLOWED_TAGS = new Set([
+  "P", "BR", "H2", "H3", "H4", "UL", "OL", "LI", "STRONG", "B", "EM", "I",
+  "A", "IMG", "BLOCKQUOTE", "FIGURE", "FIGCAPTION", "SPAN", "DIV"
+]);
+
+function sanitize(html) {
+  const doc = new DOMParser().parseFromString(String(html || ""), "text/html");
+  doc.querySelectorAll("script,style,iframe,object,embed,form,input,button,svg,nav,footer").forEach((node) => node.remove());
+  doc.body.querySelectorAll("*").forEach((el) => {
+    if (["H2", "H3", "H4"].includes(el.tagName)) {
+      const paragraph = doc.createElement("p");
+      const strong = doc.createElement("strong");
+      strong.innerHTML = el.innerHTML;
+      paragraph.appendChild(strong);
+      el.replaceWith(paragraph);
+      return;
+    }
+    if (!ALLOWED_TAGS.has(el.tagName)) {
+      el.replaceWith(...el.childNodes);
+      return;
+    }
+    [...el.attributes].forEach((attr) => {
+      const name = attr.name.toLowerCase();
+      if (name.startsWith("on") || ["style", "class", "id"].includes(name)) {
+        el.removeAttribute(attr.name);
+        return;
+      }
+      if ((name === "href" || name === "src") && !/^https?:\/\//i.test(attr.value)) {
+        el.removeAttribute(attr.name);
+      }
+    });
+    if (el.tagName === "A") {
+      el.setAttribute("target", "_blank");
+      el.setAttribute("rel", "noopener noreferrer");
+    }
+    if (el.tagName === "IMG") {
+      el.setAttribute("loading", "lazy");
+      el.removeAttribute("width");
+      el.removeAttribute("height");
+    }
+  });
+  return doc.body.innerHTML;
+}
+
+function setupCommon() {
+  const year = document.getElementById("year");
+  if (year) year.textContent = new Date().getFullYear();
+
+  const bar = document.getElementById("scrollProgress");
+  if (!bar) return;
+  let queued = false;
+  const update = () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const ratio = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+    bar.style.transform = `scaleX(${ratio})`;
+    queued = false;
+  };
+  window.addEventListener("scroll", () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(update);
+  }, { passive: true });
+  update();
+}
