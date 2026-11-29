@@ -6,11 +6,12 @@
   <meta name="description" content="Coded — новости пентеста и хакинга с автоматическим выбором источников по региону.">
   <meta name="theme-color" content="#0e1418">
   <title>Coded — пентест и хакинг</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
+  <script>document.documentElement.classList.add("js")</script>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body class="coded">
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
@@ -28,32 +29,35 @@
 
   <main id="top">
     <section class="news" id="security-news" aria-labelledby="page-title">
-      <div class="news-intro enter">
-        <p class="eyebrow">coded:pentest · безопасность</p>
-        <h1 id="page-title">Coded</h1>
-        <p class="lead">
-          Pentest и хакинг. Источники выбираются автоматически по стране —
-          при необходимости их можно заменить вручную.
-        </p>
+      <div class="hero-shell">
+        <canvas class="hero-canvas" id="heroCanvas" aria-hidden="true"></canvas>
+        <div class="hero-inner">
+          <div class="news-intro rise" style="--delay:0ms">
+            <p class="eyebrow">coded:pentest · безопасность</p>
+            <h1 id="page-title">Coded <span>security</span></h1>
+            <p class="lead">
+              Pentest и хакинг. Источники выбираются автоматически по стране —
+              при необходимости их можно заменить вручную.
+            </p>
+          </div>
+          <div class="news-region rise" style="--delay:80ms">
+            <label class="select-wrap">
+              <span class="visually-hidden">Регион источников</span>
+              <select id="regionSelect">
+                <option value="auto">Авто (по IP)</option>
+                <option value="ru">Россия</option>
+                <option value="en">США и Великобритания</option>
+                <option value="de">Германия</option>
+                <option value="fr">Франция</option>
+                <option value="it">Италия</option>
+                <option value="xx">Другие страны</option>
+              </select>
+            </label>
+            <span class="region-note" id="regionNote">Определяем регион…</span>
+          </div>
+          <div class="news-filters rise" id="newsFilters" role="group" aria-label="Тема новостей" style="--delay:160ms"></div>
+        </div>
       </div>
-
-      <div class="news-region">
-        <label class="select-wrap">
-          <span class="visually-hidden">Регион источников</span>
-          <select id="regionSelect">
-            <option value="auto">Авто (по IP)</option>
-            <option value="ru">Россия</option>
-            <option value="en">США и Великобритания</option>
-            <option value="de">Германия</option>
-            <option value="fr">Франция</option>
-            <option value="it">Италия</option>
-            <option value="xx">Другие страны</option>
-          </select>
-        </label>
-        <span class="region-note" id="regionNote">Определяем регион…</span>
-      </div>
-
-      <div class="news-filters" id="newsFilters" role="group" aria-label="Тема новостей"></div>
 
       <div class="news-layout">
         <div class="news-primary">
@@ -112,7 +116,7 @@
     <span>© <span id="year">2026</span></span>
   </footer>
 
-  <script src="common.js?v=2"></script>
-  <script src="script.js?v=2"></script>
+  <script src="common.js?v=3"></script>
+  <script src="script.js?v=3"></script>
 </body>
 </html>

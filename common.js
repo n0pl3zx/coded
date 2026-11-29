@@ -146,6 +146,49 @@ function sanitize(html) {
   return doc.body.innerHTML;
 }
 
+function setupReveal() {
+  const items = document.querySelectorAll(".rise");
+  if (!items.length) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    items.forEach((item) => item.classList.add("is-visible"));
+    return;
+  }
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("is-visible");
+      observer.unobserve(entry.target);
+    });
+  }, { threshold: 0.15 });
+  items.forEach((item) => observer.observe(item));
+}
+
+function setupHeroCanvas() {
+  const canvas = document.getElementById("heroCanvas");
+  const ctx = canvas?.getContext("2d");
+  if (!ctx) return;
+
+  const width = canvas.width = 160;
+  const height = canvas.height = 90;
+  const bands = ["#080d11", "#0e1820", "#162a38", "#274b66", "#0e1418"];
+  const step = height / bands.length;
+  bands.forEach((color, index) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(0, index * step, width, step + 1);
+  });
+
+  let seed = 11;
+  ctx.fillStyle = "rgb(174 208 255 / 0.8)";
+  for (let i = 0; i < 45; i += 1) {
+    seed = (seed * 16807) % 2147483647;
+    const x = seed % width;
+    seed = (seed * 16807) % 2147483647;
+    const y = seed % 55;
+    ctx.fillRect(x, y, 1, 1);
+  }
+  requestAnimationFrame(() => canvas.classList.add("is-ready"));
+}
+
 function setupCommon() {
   const year = document.getElementById("year");
   if (year) year.textContent = new Date().getFullYear();
@@ -165,4 +208,6 @@ function setupCommon() {
     requestAnimationFrame(update);
   }, { passive: true });
   update();
+  setupReveal();
+  setupHeroCanvas();
 }
